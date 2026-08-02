@@ -38,13 +38,17 @@ Turborepo monorepo:
 
 ### Graphics
 
-The ambient background (`components/ShaderBackground.tsx`) is a single
-hand-written WebGL fragment shader — no dependencies, ~4 kB — used on the
-control panels. It falls back to a CSS gradient when WebGL is unavailable, and
-honours `prefers-reduced-motion`.
+Two separate things, deliberately kept apart:
 
-Fonts are self-hosted: the CSP pins `font-src` to `'self'`, so Google Fonts
-cannot be linked externally.
+- **Ambient background** (`components/ShaderBackground.tsx`) — one hand-written
+  WebGL fragment shader, no dependencies, ~4 kB. Used on the control panels.
+- **3D cover art** (`components/CoverStage3D.tsx`) — three.js via
+  `@react-three/fiber`, lazy-loaded so only `/overlay` pays its ~235 kB gzip.
+  Pinned to fiber v8: v9 requires React 19. No `drei` — the CSP forbids the CDN
+  fetches its Environment/HDRI helpers rely on.
+
+Both degrade to CSS/`<img>` when WebGL is unavailable, and both honour
+`prefers-reduced-motion`.
 
 ## Local development
 

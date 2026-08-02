@@ -4,6 +4,7 @@ import { applyTheme, getTheme } from '../lib/settings'
 import type { FeedKind, GameSnapshot } from '../lib/types'
 import Leaderboard from '../components/Leaderboard'
 import Feed from '../components/Feed'
+import CoverStage from '../components/CoverStage'
 
 interface Pop {
   key: string
@@ -90,15 +91,7 @@ export default function Overlay() {
           </div>
         )}
         {snap.coverUrl ? (
-          <img
-            src={snap.coverUrl}
-            alt=""
-            className={`max-h-[70vh] rounded-2xl shadow-[0_40px_80px_-30px_rgb(0_0_0/0.95)] ring-1 ring-white/10 transition-all duration-700 ${
-              snap.found || revealed
-                ? 'blur-0 scale-100 brightness-100'
-                : 'blur-[90px] scale-125 brightness-75 saturate-150'
-            }`}
-          />
+          <CoverStage url={snap.coverUrl} sharp={snap.found || revealed} />
         ) : (
           <div className="ov-panel grid h-64 w-64 place-items-center rounded-2xl text-6xl">🎵</div>
         )}

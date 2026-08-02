@@ -21,6 +21,7 @@ import { applyTheme, getTheme } from '../lib/settings'
 import type { BattleEntry, BattleSnapshot } from '../lib/battle-types'
 import Player from '../components/Player'
 import Footer from '../components/Footer'
+import ShaderBackground from '../components/ShaderBackground'
 
 export default function BattleAdmin() {
   const [channel, setChannel] = useState(loadChannel)
@@ -33,26 +34,26 @@ export default function BattleAdmin() {
 function ChannelPrompt({ onSet }: { onSet: (c: string) => void }) {
   const [v, setV] = useState('')
   return (
-    <div className="mx-auto grid min-h-screen max-w-sm place-items-center p-6">
-      <div className="w-full">
-        <h1 className="mb-1 text-2xl font-bold">⚔️ Mode Battle</h1>
-        <p className="mb-4 text-sm text-white/50">Chaîne Twitch dont on lit le chat.</p>
-        <input
-          value={v}
-          onChange={(e) => setV(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && v.trim() && onSet(v)}
-          placeholder="ex: zerator"
-          autoFocus
-          className="w-full rounded-lg bg-white/5 px-3 py-2 outline-none focus:bg-white/10"
-        />
-        <button
-          onClick={() => v.trim() && onSet(v)}
-          className="mt-3 w-full rounded-lg bg-indigo-500 py-2 font-medium hover:bg-indigo-400"
-        >
-          Continuer
-        </button>
+    <>
+      <ShaderBackground />
+      <div className="page mx-auto grid min-h-screen max-w-sm place-items-center p-6">
+        <div className="panel w-full p-6">
+          <h1 className="display mb-1 text-2xl">⚔️ Mode Battle</h1>
+          <p className="mb-4 text-sm text-white/50">Chaîne Twitch dont on lit le chat.</p>
+          <input
+            value={v}
+            onChange={(e) => setV(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && v.trim() && onSet(v)}
+            placeholder="ex: zerator"
+            autoFocus
+            className="input"
+          />
+          <button onClick={() => v.trim() && onSet(v)} className="btn btn-primary mt-3 w-full py-2.5">
+            Continuer
+          </button>
+        </div>
       </div>
-    </div>
+    </>
   )
 }
 
@@ -204,10 +205,12 @@ function BattleRoom({ channel }: { channel: string }) {
   if (!snap || !ctrl) return null
 
   return (
-    <div className="mx-auto max-w-5xl p-4">
-      <header className="mb-4 flex items-center gap-3 text-sm">
-        <Link to="/" className="text-white/40 hover:text-white">← Accueil</Link>
-        <span className="font-medium">⚔️ Battle · #{snap.channel}</span>
+    <>
+    <ShaderBackground />
+    <div className="page mx-auto max-w-5xl p-4">
+      <header className="panel mb-4 flex items-center gap-3 px-4 py-2.5 text-sm">
+        <Link to="/" className="text-white/40 transition-colors hover:text-white">← Accueil</Link>
+        <span className="display text-base">⚔️ Battle · #{snap.channel}</span>
         <StatusDot status={chatStatus} />
         {senderStatus === 'connected' && (
           <span className="text-white/40" title="Confirmations envoyées dans le chat">📣</span>
@@ -216,26 +219,26 @@ function BattleRoom({ channel }: { channel: string }) {
           href={`${import.meta.env.BASE_URL}battle/overlay`}
           target="_blank"
           rel="noreferrer"
-          className="ml-auto rounded-lg bg-white/10 px-3 py-1.5 hover:bg-white/20"
+          className="btn btn-ghost ml-auto px-3 py-1.5"
         >
           Ouvrir l'overlay ↗
         </a>
       </header>
 
       {!spotifyOn && (
-        <p className="mb-4 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+        <p className="mb-4 rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
           ⚠️ Spotify non connecté — la résolution des soumissions chat (<code>!add</code>) et la
           recherche manuelle ne marcheront pas. Connecte Spotify depuis la page Config.
         </p>
       )}
       {needsChatReconnect() && (
-        <p className="mb-4 rounded-lg bg-sky-500/10 px-3 py-2 text-xs text-sky-300">
+        <p className="mb-4 rounded-xl border border-sky-400/25 bg-sky-500/10 px-3 py-2 text-xs text-sky-300">
           💬 Reconnecte Twitch (page Config) pour que le bot confirme les ajouts dans le chat
           (nouvelles permissions <code>chat:edit</code>). Optionnel — tout marche sans.
         </p>
       )}
       {senderStatus === 'auth-failed' && (
-        <p className="mb-4 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300">
+        <p className="mb-4 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
           ⚠️ Session Twitch expirée — les confirmations chat sont coupées. Reconnecte Twitch
           depuis la page Config.
         </p>
@@ -262,6 +265,7 @@ function BattleRoom({ channel }: { channel: string }) {
 
       <Footer />
     </div>
+    </>
   )
 }
 
@@ -273,14 +277,14 @@ function Lobby({ ctrl, spotifyOn }: { ctrl: BattleController; spotifyOn: boolean
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_1fr]">
       <div className="flex flex-col gap-4">
-        <section className="rounded-xl bg-white/5 p-4">
-          <h2 className="mb-3 text-sm font-semibold text-white/60">Réglages du tournoi</h2>
-          <label className="mb-2 block text-xs text-white/40">Thème (annoncé au chat)</label>
+        <section className="panel p-4">
+          <h2 className="panel-title mb-3">Réglages du tournoi</h2>
+          <label className="mb-1.5 block text-xs text-white/40">Thème (annoncé au chat)</label>
           <input
             defaultValue={cfg.theme}
             onChange={(e) => ctrl.setConfig({ theme: e.target.value })}
             placeholder="ex: Génériques d'anime"
-            className="mb-3 w-full rounded-lg bg-black/30 px-3 py-2 text-sm outline-none focus:bg-black/50"
+            className="input mb-3 text-sm"
           />
           <NumField label="Sons max dans le tournoi" value={cfg.maxTotal} min={2} max={64}
             onChange={(n) => ctrl.setConfig({ maxTotal: n })} />
@@ -290,9 +294,9 @@ function Lobby({ ctrl, spotifyOn }: { ctrl: BattleController; spotifyOn: boolean
             onChange={(n) => ctrl.setConfig({ voteSec: n })} />
         </section>
 
-        <section className="rounded-xl bg-white/5 p-4 text-xs text-white/50">
-          <p className="mb-1 font-semibold text-white/70">Le chat soumet avec :</p>
-          <code className="text-indigo-300">!add nom du son</code>
+        <section className="panel p-4 text-xs text-white/50">
+          <p className="panel-title mb-1.5">Le chat soumet avec :</p>
+          <code className="chip num text-[0.78rem] text-violet-300">!add nom du son</code>
           <p className="mt-2">Résolu via la recherche Spotify, sans lien (anti-censure Twitch).</p>
         </section>
 
@@ -300,14 +304,14 @@ function Lobby({ ctrl, spotifyOn }: { ctrl: BattleController; spotifyOn: boolean
           <button
             onClick={() => { const e = ctrl.seed(false); if (e) alert(e) }}
             disabled={entries.length < 2}
-            className="flex-1 rounded-lg bg-white/10 py-2 text-sm font-medium hover:enabled:bg-white/20 disabled:opacity-30"
+            className="btn btn-ghost flex-1 py-2.5"
           >
             Lancer (ordre)
           </button>
           <button
             onClick={() => { const e = ctrl.seed(true); if (e) alert(e) }}
             disabled={entries.length < 2}
-            className="flex-1 rounded-lg bg-green-500 py-2 text-sm font-semibold text-black hover:enabled:bg-green-400 disabled:opacity-30"
+            className="btn btn-success flex-1 py-2.5"
           >
             🔀 Mélanger & lancer
           </button>
@@ -316,17 +320,17 @@ function Lobby({ ctrl, spotifyOn }: { ctrl: BattleController; spotifyOn: boolean
 
       <div className="flex flex-col gap-4">
         {spotifyOn && <ManualAdd ctrl={ctrl} />}
-        <section className="rounded-xl bg-white/5 p-4">
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-white/60">
+        <section className="panel p-4">
+          <h2 className="panel-title mb-3 flex items-center gap-2">
             Sons soumis
-            <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs">{entries.length}</span>
+            <span className="chip num">{entries.length}</span>
           </h2>
           {entries.length === 0 ? (
             <p className="text-sm text-white/40">Aucun son. Le chat tape <code>!add …</code> ou ajoute à la main ci-dessus.</p>
           ) : (
             <ul className="flex flex-col gap-1.5">
               {entries.map((e) => (
-                <li key={e.id} className="flex items-center gap-3 rounded-lg bg-white/5 p-2">
+                <li key={e.id} className="tile tile-hover flex items-center gap-3 p-2">
                   <Cover url={e.coverUrl} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">{e.title}</div>
@@ -336,7 +340,7 @@ function Lobby({ ctrl, spotifyOn }: { ctrl: BattleController; spotifyOn: boolean
                   </div>
                   <button
                     onClick={() => ctrl.removeEntry(e.id)}
-                    className="shrink-0 rounded px-2 py-1 text-xs text-white/40 hover:text-red-400"
+                    className="shrink-0 rounded px-2 py-1 text-xs text-white/40 transition-colors hover:text-rose-400"
                   >
                     ✕
                   </button>
@@ -372,8 +376,8 @@ function RoomPanel({
 
   if (!getWorkerUrl()) {
     return (
-      <section className="mb-4 rounded-xl bg-white/5 p-4">
-        <h2 className="mb-1 text-sm font-semibold text-white/60">🌐 Room web (option)</h2>
+      <section className="panel mb-4 p-4">
+        <h2 className="panel-title mb-1">🌐 Room web (option)</h2>
         <p className="mb-2 text-xs text-white/40">
           Les viewers soumettent depuis une page web (recherche + covers, sans passer par le chat).
           Colle l'URL du worker Cloudflare déployé (<code>apps/room-worker</code>).
@@ -383,7 +387,7 @@ function RoomPanel({
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://battle-rooms.xxx.workers.dev"
-            className="flex-1 rounded-lg bg-black/30 px-3 py-2 text-sm outline-none focus:bg-black/50"
+            className="input flex-1 text-sm"
           />
           <button
             onClick={() => {
@@ -391,7 +395,7 @@ function RoomPanel({
               setUrl(getWorkerUrl())
             }}
             disabled={!url.trim()}
-            className="rounded-lg bg-white/10 px-4 py-2 text-sm hover:enabled:bg-white/20 disabled:opacity-30"
+            className="btn btn-ghost px-4"
           >
             Enregistrer
           </button>
@@ -402,10 +406,10 @@ function RoomPanel({
 
   if (!room) {
     return (
-      <section className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-white/5 p-4">
+      <section className="panel mb-4 flex flex-wrap items-center gap-3 p-4">
         <div className="min-w-48 flex-1">
-          <h2 className="text-sm font-semibold text-white/60">🌐 Room web</h2>
-          <p className="text-xs text-white/40">
+          <h2 className="panel-title">🌐 Room web</h2>
+          <p className="mt-1 text-xs text-white/40">
             Ouvre une page de soumission pour les viewers (lien affiché sur l'overlay).
           </p>
         </div>
@@ -414,13 +418,11 @@ function RoomPanel({
             type="checkbox"
             checked={requireTwitch}
             onChange={(e) => setRequireTwitch(e.target.checked)}
+            className="accent-violet-500"
           />
           Exiger la connexion Twitch (pseudos vérifiés)
         </label>
-        <button
-          onClick={() => onCreate(requireTwitch)}
-          className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium hover:bg-indigo-400"
-        >
+        <button onClick={() => onCreate(requireTwitch)} className="btn btn-primary px-4">
           Créer une room
         </button>
       </section>
@@ -429,14 +431,15 @@ function RoomPanel({
 
   const link = roomLink(room.code)
   return (
-    <section className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-white/5 p-4">
+    <section className="panel mb-4 flex flex-wrap items-center gap-3 p-4">
       <div className="min-w-0 flex-1">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-white/60">
-          🌐 Room <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-indigo-300">{room.code}</span>
-          <span className={`h-2 w-2 rounded-full ${status === 'connected' ? 'bg-green-400' : 'bg-amber-400'}`} />
-          {!open && <span className="text-xs text-amber-300">(fermée aux soumissions)</span>}
+        <h2 className="panel-title flex items-center gap-2">
+          🌐 Room
+          <span className="chip num text-sm tracking-[0.18em] text-violet-300">{room.code}</span>
+          <span className={`h-2 w-2 rounded-full ${status === 'connected' ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+          {!open && <span className="text-xs normal-case tracking-normal text-amber-300">(fermée aux soumissions)</span>}
         </h2>
-        <p className="truncate text-xs text-white/40">{link}</p>
+        <p className="mt-1 truncate text-xs text-white/40">{link}</p>
       </div>
       <button
         onClick={() => {
@@ -444,14 +447,14 @@ function RoomPanel({
           setCopied(true)
           setTimeout(() => setCopied(false), 1500)
         }}
-        className="rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/20"
+        className="btn btn-ghost"
       >
         {copied ? '✓ copié' : 'Copier le lien'}
       </button>
-      <button onClick={onToggle} className="rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/20">
+      <button onClick={onToggle} className="btn btn-ghost">
         {open ? 'Fermer' : 'Rouvrir'}
       </button>
-      <button onClick={onEnd} className="rounded-lg px-3 py-2 text-sm text-white/40 hover:text-red-400">
+      <button onClick={onEnd} className="btn px-3 text-white/40 transition-colors hover:text-rose-400">
         Terminer
       </button>
     </section>
@@ -518,21 +521,17 @@ function ManualAdd({ ctrl }: { ctrl: BattleController }) {
   }
 
   return (
-    <section className="rounded-xl bg-white/5 p-4">
-      <h2 className="mb-2 text-sm font-semibold text-white/60">Ajouter un son (admin)</h2>
+    <section className="panel p-4">
+      <h2 className="panel-title mb-2">Ajouter un son (admin)</h2>
       <div className="flex gap-2">
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void search()}
           placeholder="Rechercher sur Spotify… ou coller un lien YouTube/Spotify"
-          className="flex-1 rounded-lg bg-black/30 px-3 py-2 text-sm outline-none focus:bg-black/50"
+          className="input flex-1 text-sm"
         />
-        <button
-          onClick={() => void search()}
-          disabled={busy || !q.trim()}
-          className="rounded-lg bg-white/10 px-4 py-2 text-sm hover:enabled:bg-white/20 disabled:opacity-30"
-        >
+        <button onClick={() => void search()} disabled={busy || !q.trim()} className="btn btn-ghost px-4">
           {busy ? '…' : 'Chercher'}
         </button>
       </div>
@@ -542,7 +541,7 @@ function ManualAdd({ ctrl }: { ctrl: BattleController }) {
             <li key={h.source.kind === 'spotify' ? h.source.trackId : h.source.videoId}>
               <button
                 onClick={() => add(h)}
-                className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-white/10"
+                className="flex w-full items-center gap-3 rounded-[10px] p-2 text-left transition-colors hover:bg-white/10"
               >
                 <Cover url={h.cover} />
                 <span className="min-w-0 flex-1">
@@ -552,7 +551,7 @@ function ManualAdd({ ctrl }: { ctrl: BattleController }) {
                   </span>
                   <span className="block truncate text-xs text-white/40">{h.artist ?? '—'}</span>
                 </span>
-                <span className="text-xs text-indigo-300">+ ajouter</span>
+                <span className="text-xs text-violet-300">+ ajouter</span>
               </button>
             </li>
           ))}
@@ -574,9 +573,9 @@ function Match({ ctrl, snap }: { ctrl: BattleController; snap: BattleSnapshot })
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="text-center text-sm text-white/50">
+      <div className="display text-center text-sm text-white/50">
         {m.roundLabel} · match {m.matchInRound}/{m.matchesInRound}
-        {snap.theme && <> · thème : <span className="text-white/70">{snap.theme}</span></>}
+        {snap.theme && <> · thème : <span className="text-grad">{snap.theme}</span></>}
       </div>
 
       <div className="grid grid-cols-2 gap-4">
@@ -584,42 +583,33 @@ function Match({ ctrl, snap }: { ctrl: BattleController; snap: BattleSnapshot })
         <SideCard view={m.b} source={sources.b} votes={b} winner={win === 'b'} />
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      <div className="panel flex flex-wrap items-center justify-center gap-2 p-3">
         {!voteOpen ? (
-          <button
-            onClick={() => ctrl.startVote()}
-            className="rounded-lg bg-green-500 px-5 py-2 text-sm font-semibold text-black hover:bg-green-400"
-          >
+          <button onClick={() => ctrl.startVote()} className="btn btn-success animate-halo halo-success px-5">
             ▶ Lancer le vote
           </button>
         ) : (
-          <button
-            onClick={() => ctrl.endVote()}
-            className="rounded-lg bg-amber-500 px-5 py-2 text-sm font-semibold text-black hover:bg-amber-400"
-          >
+          <button onClick={() => ctrl.endVote()} className="btn btn-warn px-5">
             ⏹ Clore le vote
           </button>
         )}
-        <button
-          onClick={() => ctrl.restartVote()}
-          className="rounded-lg bg-white/10 px-4 py-2 text-sm hover:bg-white/20"
-        >
+        <button onClick={() => ctrl.restartVote()} className="btn btn-ghost">
           ↻ Relancer
         </button>
         <span className="mx-1 text-xs text-white/30">Gagnant :</span>
-        <button onClick={() => ctrl.pickWinner('a')}
-          className={`rounded-lg px-3 py-2 text-sm ${win === 'a' ? 'bg-indigo-500' : 'bg-white/10 hover:bg-white/20'}`}>
+        <button
+          onClick={() => ctrl.pickWinner('a')}
+          className={`btn ${win === 'a' ? 'btn-primary' : 'btn-ghost'}`}
+        >
           ◀ {m.a.title.slice(0, 16)}
         </button>
-        <button onClick={() => ctrl.pickWinner('b')}
-          className={`rounded-lg px-3 py-2 text-sm ${win === 'b' ? 'bg-indigo-500' : 'bg-white/10 hover:bg-white/20'}`}>
+        <button
+          onClick={() => ctrl.pickWinner('b')}
+          className={`btn ${win === 'b' ? 'btn-primary' : 'btn-ghost'}`}
+        >
           {m.b.title.slice(0, 16)} ▶
         </button>
-        <button
-          onClick={() => ctrl.advance()}
-          disabled={!win}
-          className="rounded-lg bg-green-600 px-5 py-2 text-sm font-semibold hover:enabled:bg-green-500 disabled:opacity-30"
-        >
+        <button onClick={() => ctrl.advance()} disabled={!win} className="btn btn-success px-5">
           Valider & suite →
         </button>
       </div>
@@ -642,12 +632,16 @@ function SideCard({
   winner: boolean
 }) {
   return (
-    <div className={`rounded-xl p-3 ${winner ? 'bg-indigo-500/20 ring-2 ring-indigo-400' : 'bg-white/5'}`}>
+    <div
+      className={`panel p-3 transition-all duration-300 ${
+        winner ? 'ring-2 ring-violet-400/80 [--surface-top:rgb(139_92_246/0.22)]' : ''
+      }`}
+    >
       <Player source={source} active={false} />
       <div className="mt-2 truncate text-sm font-semibold">{view.title}</div>
       <div className="truncate text-xs text-white/40">{view.artist ?? '—'}</div>
       {view.submittedBy && <div className="text-[10px] text-white/30">soumis par {view.submittedBy}</div>}
-      <div className="mt-1 font-mono text-lg">{votes} <span className="text-xs text-white/40">votes</span></div>
+      <div className="num mt-1 text-lg">{votes} <span className="text-xs text-white/40">votes</span></div>
     </div>
   )
 }
@@ -656,14 +650,16 @@ function SideCard({
 function Done({ ctrl, snap }: { ctrl: BattleController; snap: BattleSnapshot }) {
   const c = snap.champion
   return (
-    <div className="grid place-items-center gap-4 py-10 text-center">
-      <div className="text-5xl">🏆</div>
-      <div className="text-2xl font-bold">{c?.title ?? '—'}</div>
+    <div className="panel grid place-items-center gap-4 px-6 py-12 text-center">
+      <div className="animate-halo halo-warn grid h-20 w-20 place-items-center rounded-full bg-amber-400/15 text-5xl">
+        🏆
+      </div>
+      <div className="display text-grad text-3xl">{c?.title ?? '—'}</div>
       <div className="text-white/50">{c?.artist ?? ''}</div>
       {c?.submittedBy && <div className="text-sm text-white/30">son de {c.submittedBy}</div>}
       <button
         onClick={() => { if (confirm('Nouveau tournoi ? (efface le pool actuel)')) ctrl.resetRoom() }}
-        className="mt-4 rounded-lg bg-white/10 px-4 py-2 text-sm hover:bg-white/20"
+        className="btn btn-ghost mt-4 px-4"
       >
         Nouveau tournoi
       </button>
@@ -716,7 +712,7 @@ function NumField({
           const n = Number(e.target.value)
           if (Number.isFinite(n)) onChange(Math.min(max, Math.max(min, n)))
         }}
-        className="w-full rounded-lg bg-black/30 px-3 py-2 text-sm outline-none focus:bg-black/50"
+        className="input num text-sm"
       />
     </label>
   )
@@ -724,10 +720,14 @@ function NumField({
 
 function StatusDot({ status }: { status: string }) {
   const color =
-    status === 'connected' ? 'bg-green-400' : status === 'closed' ? 'bg-red-400' : 'bg-amber-400'
+    status === 'connected' ? 'bg-emerald-400' : status === 'closed' ? 'bg-rose-400' : 'bg-amber-400'
   return (
-    <span className="flex items-center gap-1 text-white/40">
-      <span className={`h-2 w-2 rounded-full ${color}`} />
+    <span className="flex items-center gap-1.5 text-xs text-white/40">
+      <span className={`relative h-2 w-2 rounded-full ${color}`}>
+        {status === 'connected' && (
+          <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400 opacity-60" />
+        )}
+      </span>
       {status}
     </span>
   )

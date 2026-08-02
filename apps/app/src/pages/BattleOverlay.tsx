@@ -51,10 +51,11 @@ export default function BattleOverlay() {
     return (
       <div className="ov-root grid h-screen place-items-center p-8 text-center">
         <div className="ov-panel rounded-3xl px-12 py-10 backdrop-blur">
-          <div className="mb-2 text-sm uppercase tracking-widest text-white/40">Battle musicale</div>
+          <div className="mb-2 text-sm uppercase tracking-[0.22em] text-white/40">Battle musicale</div>
           {snap.theme && <div className="ov-accent mb-4 text-3xl font-bold">{snap.theme}</div>}
           <div className="text-xl">
-            Soumets ton son : <code className="rounded bg-white/10 px-2 py-1">!add nom du son</code>
+            Soumets ton son :{' '}
+            <code className="rounded-lg bg-white/10 px-2 py-1 ring-1 ring-white/15">!add nom du son</code>
           </div>
           {snap.room && (
             <div className="mt-3 text-lg">
@@ -110,25 +111,25 @@ export default function BattleOverlay() {
 
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
         <Side view={m.a} votes={a} align="right" winner={snap.lastWinner === 'a'} />
-        <div className="text-3xl font-black text-white/30">VS</div>
+        <div className="text-3xl font-black tracking-tight text-white/25">VS</div>
         <Side view={m.b} votes={b} align="left" winner={snap.lastWinner === 'b'} />
       </div>
 
       {/* Tug-of-war bar */}
-      <div className="relative mx-auto h-12 w-11/12 overflow-hidden rounded-full bg-black/40 ring-1 ring-white/10">
+      <div className="relative mx-auto h-12 w-11/12 overflow-hidden rounded-full bg-black/50 shadow-[0_18px_40px_-18px_rgb(0_0_0/0.9)] ring-1 ring-white/12">
         <div
-          className="absolute inset-y-0 left-0 flex items-center justify-start bg-gradient-to-r from-indigo-500 to-indigo-400 pl-4 font-bold text-white transition-[width] duration-500 ease-out"
+          className="absolute inset-y-0 left-0 flex items-center justify-start bg-gradient-to-r from-violet-600 via-violet-500 to-violet-400 pl-4 font-bold text-white shadow-[0_0_24px_0_rgb(139_92_246/0.5)] transition-[width] duration-500 ease-out"
           style={{ width: `${shareA * 100}%` }}
         >
           {total > 0 && `${Math.round(shareA * 100)}%`}
         </div>
         <div
-          className="absolute inset-y-0 right-0 flex items-center justify-end bg-gradient-to-l from-rose-500 to-rose-400 pr-4 font-bold text-white transition-[width] duration-500 ease-out"
+          className="absolute inset-y-0 right-0 flex items-center justify-end bg-gradient-to-l from-rose-600 via-rose-500 to-rose-400 pr-4 font-bold text-white shadow-[0_0_24px_0_rgb(244_63_94/0.5)] transition-[width] duration-500 ease-out"
           style={{ width: `${(1 - shareA) * 100}%` }}
         >
           {total > 0 && `${Math.round((1 - shareA) * 100)}%`}
         </div>
-        <div className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-white/40" />
+        <div className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-white/50" />
       </div>
 
       <div className="text-center text-sm text-white/40">
@@ -175,15 +176,17 @@ function Side({
         <img
           src={view.coverUrl}
           alt=""
-          className={`h-28 w-28 rounded-2xl object-cover shadow-2xl ${winner ? 'ring-4 ring-amber-300' : ''}`}
+          className={`h-28 w-28 rounded-2xl object-cover shadow-[0_24px_50px_-20px_rgb(0_0_0/0.95)] transition-all duration-500 ${
+            winner ? 'ring-4 ring-amber-300' : 'ring-1 ring-white/10'
+          }`}
         />
       ) : (
-        <div className="grid h-28 w-28 place-items-center rounded-2xl bg-white/10 text-4xl">🎵</div>
+        <div className="ov-panel grid h-28 w-28 place-items-center rounded-2xl text-4xl">🎵</div>
       )}
       <div className="min-w-0">
         <div className="truncate text-2xl font-bold">{view.title}</div>
         <div className="truncate text-lg text-white/50">{view.artist ?? '—'}</div>
-        <div className="ov-accent mt-1 font-mono text-3xl font-black">{votes}</div>
+        <div className="ov-accent num mt-1 text-3xl font-black">{votes}</div>
         {view.submittedBy && <div className="text-xs text-white/30">par {view.submittedBy}</div>}
       </div>
     </div>
@@ -196,7 +199,10 @@ function VotePop({ pop, onDone }: { pop: Pop; onDone: () => void }) {
     return () => clearTimeout(t)
   }, [onDone])
   const sideStyle = pop.side === 'a' ? { left: `${pop.x}%` } : { right: `${pop.x}%` }
-  const color = pop.side === 'a' ? 'bg-indigo-500/90' : 'bg-rose-500/90'
+  const color =
+    pop.side === 'a'
+      ? 'bg-gradient-to-br from-violet-400 to-violet-600 ring-1 ring-violet-300/50'
+      : 'bg-gradient-to-br from-rose-400 to-rose-600 ring-1 ring-rose-300/50'
   return (
     <div
       className={`animate-pop absolute bottom-28 rounded-full px-3 py-1 text-sm font-bold text-white shadow-lg ${color}`}

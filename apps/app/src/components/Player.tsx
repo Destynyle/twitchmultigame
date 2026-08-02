@@ -33,9 +33,7 @@ function loadYouTubeApi(): Promise<void> {
 export default function Player({ source, active }: { source: MusicSource | null; active: boolean }) {
   if (!source) {
     return (
-      <div className="grid h-44 place-items-center rounded-xl bg-white/5 text-sm text-white/40">
-        Aucune piste
-      </div>
+      <div className="panel grid h-44 place-items-center text-sm text-white/40">Aucune piste</div>
     )
   }
   if (source.kind === 'youtube') {
@@ -49,7 +47,7 @@ export default function Player({ source, active }: { source: MusicSource | null;
   return (
     <iframe
       title="spotify"
-      className="h-44 w-full rounded-xl"
+      className="h-44 w-full rounded-xl shadow-[0_18px_40px_-18px_rgb(0_0_0/0.9)] ring-1 ring-white/10"
       src={`https://open.spotify.com/embed/track/${source.trackId}?utm_source=blindtest`}
       allow="autoplay; encrypted-media"
     />
@@ -79,14 +77,14 @@ function SpotifyConnectPlayer({ trackId, active }: { trackId: string; active: bo
   }, [trackId, active])
 
   return (
-    <div className="flex h-44 flex-col items-center justify-center gap-1 rounded-xl bg-[#1DB954]/10 text-center">
-      <div className="text-2xl">{active ? '▶️' : '⏸️'}</div>
-      <div className="text-sm font-medium text-[#1DB954]">Lecture sur l'app Spotify</div>
+    <div className="panel flex h-44 flex-col items-center justify-center gap-1 text-center [--surface-top:rgb(29_185_84/0.16)] [--surface-bottom:rgb(29_185_84/0.04)]">
+      <div className={`text-2xl ${active ? 'animate-pulse' : ''}`}>{active ? '▶️' : '⏸️'}</div>
+      <div className="display text-sm text-[#1DB954]">Lecture sur l'app Spotify</div>
       <div className="text-xs text-white/40">
         {device ? `Appareil : ${device.name}` : 'Appareil actif'} · son complet
       </div>
       {error ? (
-        <div className="mt-1 max-w-xs px-3 text-xs text-red-400">{error}</div>
+        <div className="mt-1 max-w-xs px-3 text-xs text-rose-400">{error}</div>
       ) : (
         <div className="text-[10px] text-white/30">Route ce son vers une piste OBS hors-VOD (voir Guide)</div>
       )}
@@ -125,5 +123,9 @@ function YouTubePlayer({ videoId, active }: { videoId: string; active: boolean }
     else p.pauseVideo?.()
   }, [active])
 
-  return <div className="h-44 w-full overflow-hidden rounded-xl"><div ref={hostRef} className="h-full w-full" /></div>
+  return (
+    <div className="h-44 w-full overflow-hidden rounded-xl shadow-[0_18px_40px_-18px_rgb(0_0_0/0.9)] ring-1 ring-white/10">
+      <div ref={hostRef} className="h-full w-full" />
+    </div>
+  )
 }

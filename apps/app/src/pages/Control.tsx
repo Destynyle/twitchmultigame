@@ -12,6 +12,7 @@ import Player from '../components/Player'
 import Leaderboard from '../components/Leaderboard'
 import Feed from '../components/Feed'
 import Footer from '../components/Footer'
+import ShaderBackground from '../components/ShaderBackground'
 
 const ACTIVE_KEY = 'blindtest:activePlaylist'
 
@@ -69,24 +70,26 @@ export default function Control() {
   const podium = snap.status === 'revealed' ? ctrl.roundPodium() : []
 
   return (
-    <div className="mx-auto max-w-6xl p-4">
+    <>
+    <ShaderBackground />
+    <div className="page mx-auto max-w-6xl p-4">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_360px]">
       {/* Left: player + controls */}
       <div className="flex flex-col gap-4">
-        <header className="flex items-center gap-3 text-sm">
-          <Link to="/" className="text-white/40 hover:text-white">
+        <header className="panel flex items-center gap-3 px-4 py-2.5 text-sm">
+          <Link to="/" className="text-white/40 transition-colors hover:text-white">
             ← Config
           </Link>
-          <span className="font-medium">#{snap.channel}</span>
+          <span className="display text-base">#{snap.channel}</span>
           <StatusDot status={chatStatus} />
-          <span className="text-white/40">
+          <span className="chip num">
             Manche {snap.trackIndex + 1}/{snap.trackTotal}
           </span>
           <a
             href={`${import.meta.env.BASE_URL}overlay`}
             target="_blank"
             rel="noreferrer"
-            className="ml-auto rounded-lg bg-white/10 px-3 py-1.5 hover:bg-white/20"
+            className="btn btn-ghost ml-auto px-3 py-1.5"
           >
             Ouvrir l'overlay ↗
           </a>
@@ -94,7 +97,7 @@ export default function Control() {
 
         <Player source={track?.source ?? null} active={snap.status === 'playing'} />
 
-        <div className="rounded-xl bg-white/5 p-4">
+        <div className="panel p-4">
           {track ? (
             <CurrentTrackEditor
               key={track.id}
@@ -111,31 +114,31 @@ export default function Control() {
             <button
               onClick={() => void ctrl.startRound()}
               disabled={snap.status === 'playing' || !track}
-              className="flex-1 rounded-lg bg-green-500 py-2 font-medium text-black transition-all duration-150 hover:enabled:scale-105 hover:enabled:bg-green-400 active:enabled:scale-95 disabled:opacity-30"
+              className="btn btn-success flex-1 py-2.5"
             >
               ▶ Démarrer
             </button>
             <button
               onClick={() => void ctrl.reveal()}
               disabled={snap.status !== 'playing'}
-              className="flex-1 rounded-lg bg-amber-500 py-2 font-medium text-black transition-all duration-150 hover:enabled:scale-105 hover:enabled:bg-amber-400 active:enabled:scale-95 disabled:opacity-30"
+              className="btn btn-warn flex-1 py-2.5"
             >
               👁 Révéler
             </button>
             <button
               onClick={() => ctrl.next()}
               disabled={snap.trackIndex >= snap.trackTotal - 1 && snap.status === 'idle'}
-              className="flex-1 rounded-lg bg-white/10 py-2 font-medium transition-all duration-150 hover:enabled:scale-105 hover:enabled:bg-white/20 active:enabled:scale-95 disabled:opacity-30"
+              className="btn btn-ghost flex-1 py-2.5"
             >
               ⏭ Suivant
             </button>
           </div>
           <button
             onClick={() => ctrl.toggleBonus()}
-            className={`mt-2 w-full rounded-lg py-2 text-sm font-semibold transition-all duration-150 hover:scale-[1.02] active:scale-100 ${
+            className={`btn mt-2 w-full py-2.5 ${
               snap.bonus
-                ? 'bg-amber-400 text-black ring-2 ring-amber-200'
-                : 'bg-white/10 text-white/70 hover:bg-white/20'
+                ? 'btn-warn animate-halo halo-warn ring-2 ring-amber-200/70'
+                : 'btn-ghost text-white/70'
             }`}
           >
             {snap.bonus ? '✦ Manche bonus ×2 ACTIVE' : '✦ Activer manche bonus ×2'}
@@ -163,44 +166,35 @@ export default function Control() {
         />
 
         {podium.length > 0 && (
-          <div className="rounded-xl bg-white/5 p-4">
-            <h3 className="mb-2 text-sm font-semibold text-white/60">Podium de la manche</h3>
+          <div className="panel p-4">
+            <h3 className="panel-title mb-2">Podium de la manche</h3>
             <ol className="flex gap-3">
               {podium.map((p, i) => (
-                <li key={p.username} className="flex-1 rounded-lg bg-white/5 p-2 text-center">
+                <li key={p.username} className="tile flex-1 p-2 text-center">
                   <div className="text-lg">{['🥇', '🥈', '🥉'][i]}</div>
                   <div className="truncate text-sm font-medium">{p.displayName}</div>
-                  <div className="font-mono text-xs text-white/50">{p.points}</div>
+                  <div className="num text-xs text-white/50">{p.points}</div>
                 </li>
               ))}
             </ol>
           </div>
         )}
 
-        <div className="flex gap-2 text-sm">
-          <button
-            onClick={() => exportScoresJson(snap.leaderboard)}
-            className="rounded-lg bg-white/10 px-3 py-2 hover:bg-white/20"
-          >
+        <div className="flex gap-2">
+          <button onClick={() => exportScoresJson(snap.leaderboard)} className="btn btn-ghost">
             Export JSON
           </button>
-          <button
-            onClick={() => exportScoresCsv(snap.leaderboard)}
-            className="rounded-lg bg-white/10 px-3 py-2 hover:bg-white/20"
-          >
+          <button onClick={() => exportScoresCsv(snap.leaderboard)} className="btn btn-ghost">
             Export CSV
           </button>
-          <button
-            onClick={() => exportPodiumPng(snap.leaderboard)}
-            className="rounded-lg bg-white/10 px-3 py-2 hover:bg-white/20"
-          >
+          <button onClick={() => exportPodiumPng(snap.leaderboard)} className="btn btn-ghost">
             Podium PNG
           </button>
           <button
             onClick={() => {
               if (confirm('Remettre tous les scores à zéro ?')) ctrl.resetGame()
             }}
-            className="ml-auto rounded-lg bg-red-500/20 px-3 py-2 text-red-300 hover:bg-red-500/30"
+            className="btn btn-danger ml-auto"
           >
             Reset scores
           </button>
@@ -209,18 +203,19 @@ export default function Control() {
 
       {/* Right: leaderboard + feed */}
       <div className="flex flex-col gap-4">
-        <div className="rounded-xl bg-white/5 p-4">
-          <h3 className="mb-2 text-sm font-semibold text-white/60">Classement</h3>
+        <div className="panel p-4">
+          <h3 className="panel-title mb-2">Classement</h3>
           <Leaderboard rows={snap.leaderboard} onAdjust={(u, d) => ctrl.adjustScore(u, d)} />
         </div>
-        <div className="rounded-xl bg-white/5 p-4">
-          <h3 className="mb-2 text-sm font-semibold text-white/60">Flux</h3>
+        <div className="panel p-4">
+          <h3 className="panel-title mb-2">Flux</h3>
           <Feed events={snap.feed} />
         </div>
       </div>
       </div>
       <Footer />
     </div>
+    </>
   )
 }
 
@@ -241,11 +236,10 @@ function CurrentTrackEditor({
   const [artist, setArtist] = useState(track.artist ?? '')
   const [feats, setFeats] = useState(track.featurings.join(', '))
   const [malus, setMalus] = useState(track.malusTerms.join(', '))
-  const field =
-    'w-full rounded bg-black/30 px-2 py-1 text-sm outline-none transition-colors focus:bg-black/50'
+  const field = 'input px-2.5 py-1.5 text-sm'
   return (
     <div className="mb-3">
-      <div className="mb-1 text-xs text-white/40">Réponse — modifiable en direct</div>
+      <div className="panel-title mb-1.5">Réponse — modifiable en direct</div>
       <div className="grid grid-cols-2 gap-2">
         <input
           value={title}
@@ -306,25 +300,25 @@ function AddSong({ onAdd }: { onAdd: (input: string) => Promise<string | null> }
   }
 
   return (
-    <div className="rounded-xl bg-white/5 p-4">
-      <h3 className="mb-2 text-sm font-semibold text-white/60">Ajouter un son (en direct)</h3>
+    <div className="panel p-4">
+      <h3 className="panel-title mb-2">Ajouter un son (en direct)</h3>
       <div className="flex gap-2">
         <input
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void submit()}
           placeholder="Lien YouTube ou Spotify"
-          className="flex-1 rounded-lg bg-black/30 px-3 py-2 text-sm outline-none transition-colors focus:bg-black/50"
+          className="input flex-1 text-sm"
         />
         <button
           onClick={() => void submit()}
           disabled={busy || !url.trim()}
-          className="rounded-lg bg-white/10 px-4 py-2 text-sm font-medium transition-all duration-150 hover:enabled:scale-105 hover:enabled:bg-white/20 active:enabled:scale-95 disabled:opacity-30"
+          className="btn btn-ghost px-4"
         >
           {busy ? '…' : '+ Ajouter'}
         </button>
       </div>
-      {error && <div className="mt-2 text-xs text-red-400">{error}</div>}
+      {error && <div className="mt-2 text-xs text-rose-400">{error}</div>}
     </div>
   )
 }
@@ -338,10 +332,14 @@ function splitList(v: string): string[] {
 
 function StatusDot({ status }: { status: string }) {
   const color =
-    status === 'connected' ? 'bg-green-400' : status === 'closed' ? 'bg-red-400' : 'bg-amber-400'
+    status === 'connected' ? 'bg-emerald-400' : status === 'closed' ? 'bg-rose-400' : 'bg-amber-400'
   return (
-    <span className="flex items-center gap-1 text-white/40">
-      <span className={`h-2 w-2 rounded-full ${color}`} />
+    <span className="flex items-center gap-1.5 text-xs text-white/40">
+      <span className={`relative h-2 w-2 rounded-full ${color}`}>
+        {status === 'connected' && (
+          <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400 opacity-60" />
+        )}
+      </span>
       {status}
     </span>
   )

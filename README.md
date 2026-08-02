@@ -36,6 +36,16 @@ Turborepo monorepo:
 - `packages/game-engine` — pure scoring engine (`BlindtestPlugin`), framework-agnostic, tested with Vitest
 - `packages/game-types` — shared TypeScript interfaces
 
+### Graphics
+
+The ambient background (`components/ShaderBackground.tsx`) is a single
+hand-written WebGL fragment shader — no dependencies, ~4 kB — used on the
+control panels. It falls back to a CSS gradient when WebGL is unavailable, and
+honours `prefers-reduced-motion`.
+
+Fonts are self-hosted: the CSP pins `font-src` to `'self'`, so Google Fonts
+cannot be linked externally.
+
 ## Local development
 
 ```bash

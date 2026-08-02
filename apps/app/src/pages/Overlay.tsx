@@ -73,7 +73,7 @@ export default function Overlay() {
       {/* Player zone — heavily blurred cover until found (must be unrecognizable) */}
       <div className="ov-stage relative flex items-center justify-center overflow-hidden rounded-2xl">
         {snap.round && !snap.found && (
-          <div className="absolute inset-x-6 top-6 z-10 h-2 overflow-hidden rounded-full bg-black/50">
+          <div className="absolute inset-x-6 top-6 z-10 h-2 overflow-hidden rounded-full bg-black/60 ring-1 ring-white/10">
             <div
               key={snap.round.startedAt}
               className="ov-countdown h-full rounded-full"
@@ -85,7 +85,7 @@ export default function Overlay() {
           </div>
         )}
         {snap.bonus && (
-          <div className="absolute top-4 right-6 z-10 animate-pulse rounded-full bg-amber-400 px-3 py-1 text-sm font-extrabold text-black shadow-lg">
+          <div className="animate-halo halo-warn absolute top-4 right-6 z-10 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 px-3 py-1 text-sm font-extrabold text-black [text-shadow:none]">
             ✦ BONUS ×2
           </div>
         )}
@@ -93,14 +93,14 @@ export default function Overlay() {
           <img
             src={snap.coverUrl}
             alt=""
-            className={`max-h-[70vh] rounded-2xl shadow-2xl transition-all duration-700 ${
+            className={`max-h-[70vh] rounded-2xl shadow-[0_40px_80px_-30px_rgb(0_0_0/0.95)] ring-1 ring-white/10 transition-all duration-700 ${
               snap.found || revealed
                 ? 'blur-0 scale-100 brightness-100'
                 : 'blur-[90px] scale-125 brightness-75 saturate-150'
             }`}
           />
         ) : (
-          <div className="grid h-64 w-64 place-items-center rounded-2xl bg-white/5 text-6xl">🎵</div>
+          <div className="ov-panel grid h-64 w-64 place-items-center rounded-2xl text-6xl">🎵</div>
         )}
         {snap.status !== 'idle' && (
           <div className="absolute inset-x-6 bottom-6 flex flex-col items-center gap-2">
@@ -126,9 +126,7 @@ export default function Overlay() {
       {/* Side: leaderboard + feed */}
       <div className="flex flex-col gap-4">
         <div className="ov-panel rounded-2xl p-4 backdrop-blur">
-          <h3 className="ov-accent mb-2 text-xs font-semibold uppercase tracking-wide">
-            Classement
-          </h3>
+          <h3 className="ov-accent panel-title mb-2">Classement</h3>
           <Leaderboard rows={snap.leaderboard.slice(0, 10)} />
         </div>
         <div className="ov-panel flex-1 overflow-hidden rounded-2xl p-4 backdrop-blur">
@@ -151,11 +149,11 @@ export default function Overlay() {
 }
 
 const POP_STYLE: Record<FeedKind, string> = {
-  found: 'bg-emerald-500/90 text-white',
-  malus: 'bg-red-500/90 text-white',
-  featuring: 'bg-cyan-500/90 text-white',
-  streak: 'bg-amber-400/90 text-black',
-  system: 'bg-white/20 text-white',
+  found: 'bg-gradient-to-br from-emerald-400 to-emerald-600 text-white ring-1 ring-emerald-300/50',
+  malus: 'bg-gradient-to-br from-rose-400 to-rose-600 text-white ring-1 ring-rose-300/50',
+  featuring: 'bg-gradient-to-br from-cyan-400 to-cyan-600 text-white ring-1 ring-cyan-200/50',
+  streak: 'bg-gradient-to-br from-amber-300 to-amber-500 text-black ring-1 ring-amber-200/60',
+  system: 'bg-white/20 text-white ring-1 ring-white/20',
 }
 
 /** A single popup that drops from the top and removes itself when done. */
@@ -167,7 +165,9 @@ function EventPopup({ pop, onDone }: { pop: Pop; onDone: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const tone = pop.emphasis ? 'bg-amber-400/95 text-black ring-2 ring-amber-200' : POP_STYLE[pop.kind]
+  const tone = pop.emphasis
+    ? 'bg-gradient-to-br from-amber-200 to-amber-500 text-black ring-2 ring-amber-100'
+    : POP_STYLE[pop.kind]
   return (
     <div
       className="animate-fall absolute top-0"
@@ -196,8 +196,10 @@ function EventPopup({ pop, onDone }: { pop: Pop; onDone: () => void }) {
 function AnswerSlot({ label, value, big }: { label: string; value: string | null; big?: boolean }) {
   const size = big ? 'text-2xl' : 'text-lg'
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-black/70 px-4 py-2 backdrop-blur">
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-white/40">{label}</span>
+    <div className="ov-panel flex items-center gap-3 rounded-xl px-4 py-2 backdrop-blur">
+      <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/40">
+        {label}
+      </span>
       {value ? (
         <span className={`font-bold text-white ${size}`}>{value}</span>
       ) : (
@@ -210,11 +212,11 @@ function AnswerSlot({ label, value, big }: { label: string; value: string | null
 /** A featuring chip: green with the name once found, masked otherwise. */
 function FeatChip({ name }: { name?: string }) {
   return name ? (
-    <span className="rounded-full bg-emerald-500/80 px-3 py-1 text-sm font-medium text-white">
+    <span className="animate-pop rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 px-3 py-1 text-sm font-medium text-white ring-1 ring-emerald-300/40">
       {name}
     </span>
   ) : (
-    <span className="select-none rounded-full bg-white/10 px-3 py-1 text-sm tracking-widest text-white/25">
+    <span className="select-none rounded-full bg-white/10 px-3 py-1 text-sm tracking-widest text-white/25 ring-1 ring-white/10">
       •••
     </span>
   )

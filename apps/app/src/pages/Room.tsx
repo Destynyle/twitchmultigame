@@ -14,7 +14,7 @@ import {
   type RoomView,
 } from '../lib/room-api'
 import { twitchRedirectUri } from '../lib/connections'
-import { fetchMeta, parseSource } from '../lib/sources'
+import { fetchMeta, parseSource, sourceKey } from '../lib/sources'
 
 // Public viewer page — no password gate: the room code IS the invitation
 // (shared on stream). Viewers pick a pseudo, search Spotify (proxied by the
@@ -253,7 +253,7 @@ function SubmitPanel({
       {hits.length > 0 && (
         <ul className="mt-2 flex flex-col gap-1">
           {hits.map((h) => (
-            <li key={h.source.kind === 'spotify' ? h.source.trackId : h.source.videoId}>
+            <li key={sourceKey(h.source)}>
               <button
                 onClick={() => void submit(h)}
                 disabled={busy}

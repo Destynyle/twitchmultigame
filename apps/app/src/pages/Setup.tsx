@@ -9,7 +9,9 @@ import {
   exportPlaylist,
   parsePlaylistFile,
 } from '../lib/storage'
-import { parseSource, fetchMeta } from '../lib/sources'
+import { parseSource, fetchMeta, parseAppleTrackId } from '../lib/sources'
+import { lookupItunes } from '../lib/itunes'
+import { availableProviders, getProvider, type TrackCandidate } from '../lib/music-provider'
 import {
   getWindowMs,
   setWindowMs,
@@ -88,25 +90,48 @@ export default function Setup() {
     setActiveId(p.id)
   }
 
+  /** Append a resolved candidate (from search or a pasted link) to the playlist. */
+  function addCandidate(c: { source: Track['source']; title: string; artist: string | null; cover?: string }) {
+    const track: Track = {
+      id: crypto.randomUUID(),
+      title: c.title,
+      artist: c.artist,
+      featurings: [],
+      malusTerms: [],
+      source: c.source,
+      ...(c.cover ? { coverUrl: c.cover } : {}),
+    }
+    mutateActive((p) => ({ ...p, tracks: [...p.tracks, track] }))
+  }
+
   async function addTrack() {
     setError('')
     const source = parseSource(urlInput)
-    if (!source) {
-      setError('URL YouTube ou Spotify non reconnue')
+    if (source) {
+      const meta = await fetchMeta(source)
+      addCandidate({
+        source,
+        title: meta.title ?? '',
+        artist: meta.artist ?? null,
+        ...(meta.cover ? { cover: meta.cover } : {}),
+      })
+      setUrlInput('')
       return
     }
-    const meta = await fetchMeta(source)
-    const track: Track = {
-      id: crypto.randomUUID(),
-      title: meta.title ?? '',
-      artist: meta.artist ?? null,
-      featurings: [],
-      malusTerms: [],
-      source,
-      ...(meta.cover ? { coverUrl: meta.cover } : {}),
+    // Apple Music links carry the track id in `?i=` but no preview URL, so they
+    // need a lookup rather than a pure parse.
+    const appleId = parseAppleTrackId(urlInput)
+    if (appleId !== null) {
+      const hit = await lookupItunes(appleId)
+      if (!hit) {
+        setError('Morceau Apple Music introuvable (ou sans extrait disponible)')
+        return
+      }
+      addCandidate(hit)
+      setUrlInput('')
+      return
     }
-    mutateActive((p) => ({ ...p, tracks: [...p.tracks, track] }))
-    setUrlInput('')
+    setError('Lien non reconnu — YouTube, Spotify ou Apple Music')
   }
 
   function updateTrack(id: string, patch: Partial<Track>) {
@@ -290,15 +315,17 @@ export default function Setup() {
             className="mb-4 w-full rounded-lg bg-white/5 px-3 py-2 text-sm"
           />
 
+          <TrackSearch onPick={addCandidate} />
+
           <div className="mb-3 flex gap-2">
             <input
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && addTrack()}
-              placeholder="Colle une URL YouTube ou Spotify…"
-              className="flex-1 rounded-lg bg-white/5 px-3 py-2 text-sm outline-none focus:bg-white/10"
+              placeholder="…ou colle un lien YouTube, Spotify ou Apple Music"
+              className="input flex-1 text-sm"
             />
-            <button onClick={addTrack} className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium hover:bg-indigo-400">
+            <button onClick={addTrack} className="btn btn-ghost px-4">
               Ajouter
             </button>
           </div>
@@ -363,6 +390,107 @@ export default function Setup() {
       </button>
 
       <Footer />
+    </div>
+  )
+}
+
+/**
+ * Catalogue search across whichever providers are usable right now. iTunes is
+ * always there (no account, no key), so this works before any OAuth setup —
+ * that's the whole point: a streamer on Deezer, or on nothing, can still build
+ * a playlist.
+ */
+function TrackSearch({ onPick }: { onPick: (c: TrackCandidate) => void }) {
+  const providers = availableProviders()
+  const [providerId, setProviderId] = useState(() => providers[0]?.id ?? 'itunes')
+  const [q, setQ] = useState('')
+  const [hits, setHits] = useState<TrackCandidate[]>([])
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+
+  const provider = getProvider(providerId)
+
+  const run = async () => {
+    if (!q.trim() || busy) return
+    setBusy(true)
+    setMsg('')
+    try {
+      const found = await provider.search(q.trim(), 6)
+      setHits(found)
+      if (found.length === 0) setMsg('Aucun résultat')
+    } catch (e) {
+      setHits([])
+      setMsg((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="panel mb-3 p-3">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <h3 className="panel-title">Chercher un morceau</h3>
+        {providers.length > 1 && (
+          <select
+            value={providerId}
+            onChange={(e) => {
+              setProviderId(e.target.value)
+              setHits([])
+            }}
+            className="input w-auto py-1 text-xs"
+          >
+            {providers.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        )}
+        <span className="text-xs text-white/35">{provider.note}</span>
+      </div>
+      <div className="flex gap-2">
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && void run()}
+          placeholder="Titre + artiste…"
+          className="input flex-1 text-sm"
+        />
+        <button onClick={() => void run()} disabled={busy || !q.trim()} className="btn btn-primary px-4">
+          {busy ? '…' : 'Chercher'}
+        </button>
+      </div>
+      {msg && <p className="mt-2 text-xs text-amber-300">{msg}</p>}
+      {hits.length > 0 && (
+        <ul className="mt-2 flex flex-col gap-1">
+          {hits.map((h, i) => (
+            <li key={`${h.title}-${i}`}>
+              <button
+                onClick={() => {
+                  onPick(h)
+                  setHits([])
+                  setQ('')
+                }}
+                className="flex w-full items-center gap-3 rounded-[10px] p-2 text-left transition-colors hover:bg-white/10"
+              >
+                {h.cover ? (
+                  <img src={h.cover} alt="" className="h-10 w-10 shrink-0 rounded object-cover" />
+                ) : (
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded bg-white/10 text-sm">🎵</span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm">{h.title}</span>
+                  <span className="block truncate text-xs text-white/40">
+                    {h.artist ?? '—'}
+                    {h.album && <span className="text-white/25"> · {h.album}</span>}
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs text-violet-300">+ ajouter</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

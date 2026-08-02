@@ -13,9 +13,14 @@ Made by [destynyle_s](https://twitch.tv/destynyle_s).
   `localStorage`. Hosting is a static bundle on GitHub Pages.
 - **Anonymous chat reading.** Connects to Twitch IRC over WebSocket as a
   `justinfan` guest — no account or token needed to read a channel's chat.
-- **Music.** Paste YouTube/Spotify URLs, or import a Spotify playlist (your own
-  Spotify app, client-side PKCE). YouTube plays in full; Spotify plays a 30s
-  embed preview, or full songs via the **Spotify desktop app** (Connect mode).
+- **Music, whatever you subscribe to.** Search the catalogue straight from the
+  app — **iTunes needs no account, key or setup from anyone**, so a streamer on
+  Deezer, or on nothing at all, can build and run a blindtest. It plays 30s
+  previews through an `<audio>` element the round controls directly. Spotify
+  appears alongside it once you connect your own app (client-side PKCE) and adds
+  your library plus full songs via the **Spotify desktop app** (Connect mode).
+  You can also paste YouTube, Spotify or Apple Music links; YouTube plays in
+  full.
 - **Overlay ↔ control sync** over `BroadcastChannel` (same browser, same PC) —
   no server in between. Add the overlay as an OBS Browser Source.
 
@@ -71,7 +76,8 @@ pnpm lint         # lint
 
 ## OAuth setup (optional)
 
-Reading chat needs **nothing**. Only importing a Spotify playlist (and the
+Reading chat needs **nothing**, and neither does searching or playing music —
+that runs on iTunes out of the box. Only importing a Spotify playlist (and the
 optional Twitch login that auto-fills your channel name) needs a one-time setup,
 done with **your own** OAuth apps — there are no shared secrets in this repo.
 

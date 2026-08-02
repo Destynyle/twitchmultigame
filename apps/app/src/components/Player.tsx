@@ -39,6 +39,9 @@ export default function Player({ source, active }: { source: MusicSource | null;
   if (source.kind === 'youtube') {
     return <YouTubePlayer videoId={source.videoId} active={active} />
   }
+  if (source.kind === 'itunes') {
+    return <PreviewPlayer url={source.previewUrl} active={active} />
+  }
   // Spotify: Connect mode drives the desktop app (full song, VOD-safe via OBS);
   // otherwise fall back to the 30s embed.
   if (getPlaybackMode() === 'connect') {
@@ -51,6 +54,54 @@ export default function Player({ source, active }: { source: MusicSource | null;
       src={`https://open.spotify.com/embed/track/${source.trackId}?utm_source=blindtest`}
       allow="autoplay; encrypted-media"
     />
+  )
+}
+
+/**
+ * Plain 30s preview played through an <audio> element we own. Unlike the
+ * Spotify embed there is no third-party UI and no iframe: the round controls
+ * playback exactly, restarting from zero each time so every viewer hears the
+ * same opening bars.
+ */
+function PreviewPlayer({ url, active }: { url: string; active: boolean }) {
+  const ref = useRef<HTMLAudioElement>(null)
+  const [error, setError] = useState('')
+  const [progress, setProgress] = useState(0)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (active) {
+      el.currentTime = 0
+      el.play().catch((e: unknown) => setError((e as Error).message))
+    } else {
+      el.pause()
+    }
+  }, [url, active])
+
+  return (
+    <div className="panel relative flex h-44 flex-col items-center justify-center gap-2 overflow-hidden text-center">
+      <audio
+        ref={ref}
+        src={url}
+        preload="auto"
+        onTimeUpdate={(e) => {
+          const el = e.currentTarget
+          setProgress(el.duration ? el.currentTime / el.duration : 0)
+        }}
+        onError={() => setError('Extrait indisponible')}
+      />
+      <div className={`text-2xl ${active ? 'animate-pulse' : ''}`}>{active ? '▶️' : '⏸️'}</div>
+      <div className="display text-sm">Extrait 30s</div>
+      <div className="text-xs text-white/40">Aucun compte requis · lecture dans l'onglet</div>
+      {error && <div className="mt-1 max-w-xs px-3 text-xs text-rose-400">{error}</div>}
+      <div className="absolute inset-x-0 bottom-0 h-1 bg-white/5">
+        <div
+          className="h-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-[width] duration-200"
+          style={{ width: `${progress * 100}%` }}
+        />
+      </div>
+    </div>
   )
 }
 

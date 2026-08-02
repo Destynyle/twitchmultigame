@@ -4,7 +4,7 @@ import { BattleController, type SubmissionResolver } from '../battle/controller'
 import { TwitchChatReader, TwitchChatSender, type SenderStatus } from '../lib/twitch-chat'
 import { getChatCredentials, needsChatReconnect } from '../lib/twitch-auth'
 import { clearAdminPassword, getAdminPassword } from '../lib/admin-pass'
-import { fetchMeta, parseSource } from '../lib/sources'
+import { fetchMeta, parseSource, sourceKey } from '../lib/sources'
 import {
   createRoom,
   getWorkerUrl,
@@ -538,7 +538,7 @@ function ManualAdd({ ctrl }: { ctrl: BattleController }) {
       {hits.length > 0 && (
         <ul className="mt-2 flex flex-col gap-1">
           {hits.map((h) => (
-            <li key={h.source.kind === 'spotify' ? h.source.trackId : h.source.videoId}>
+            <li key={sourceKey(h.source)}>
               <button
                 onClick={() => add(h)}
                 className="flex w-full items-center gap-3 rounded-[10px] p-2 text-left transition-colors hover:bg-white/10"

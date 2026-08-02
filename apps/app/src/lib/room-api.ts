@@ -1,7 +1,7 @@
 // Client for the battle room backend (apps/room-worker — Cloudflare Worker +
 // Durable Objects). Wire types mirror apps/room-worker/src/types.ts.
 
-import type { MusicSource } from './types'
+import type { LinkableSource } from './types'
 
 export interface RoomTrackHit {
   trackId: string
@@ -12,7 +12,8 @@ export interface RoomTrackHit {
 
 /** A track a viewer is about to submit — Spotify search hit or pasted link. */
 export interface RoomPick {
-  source: MusicSource
+  /** Narrow on purpose — the worker stores Spotify/YouTube ids only. */
+  source: LinkableSource
   title: string
   artist: string | null
   cover?: string
@@ -20,7 +21,8 @@ export interface RoomPick {
 
 export interface RoomSubmission {
   id: string
-  source: MusicSource
+  /** Same narrowing as RoomPick — this is what the worker echoes back. */
+  source: LinkableSource
   title: string
   artist: string | null
   cover?: string

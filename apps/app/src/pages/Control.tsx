@@ -4,7 +4,8 @@ import { GameController } from '../game/controller'
 import { TwitchChatReader } from '../lib/twitch-chat'
 import { createPublisher } from '../lib/sync'
 import { loadPlaylists, loadChannel, updateTrack, addTracksToPlaylist } from '../lib/storage'
-import { parseSource, fetchMeta } from '../lib/sources'
+import { parseSource, fetchMeta, parseAppleTrackId } from '../lib/sources'
+import { lookupItunes } from '../lib/itunes'
 import { applyTheme, getTheme } from '../lib/settings'
 import type { GameSnapshot, Playlist, Track } from '../lib/types'
 import { exportScoresJson, exportScoresCsv, exportPodiumPng } from '../lib/export'
@@ -147,17 +148,33 @@ export default function Control() {
 
         <AddSong
           onAdd={async (input) => {
+            let resolved: { source: Track['source']; title: string; artist: string | null; cover?: string } | null = null
             const source = parseSource(input)
-            if (!source) return 'URL YouTube/Spotify invalide'
-            const meta = await fetchMeta(source)
+            if (source) {
+              const meta = await fetchMeta(source)
+              resolved = {
+                source,
+                title: meta.title ?? 'Sans titre',
+                artist: meta.artist ?? null,
+                ...(meta.cover ? { cover: meta.cover } : {}),
+              }
+            } else {
+              const appleId = parseAppleTrackId(input)
+              if (appleId !== null) {
+                const hit = await lookupItunes(appleId)
+                if (!hit) return 'Morceau Apple Music introuvable (ou sans extrait)'
+                resolved = hit
+              }
+            }
+            if (!resolved) return 'Lien non reconnu — YouTube, Spotify ou Apple Music'
             const newTrack: Track = {
               id: crypto.randomUUID(),
-              title: meta.title ?? 'Sans titre',
-              artist: meta.artist ?? null,
+              title: resolved.title,
+              artist: resolved.artist,
               featurings: [],
               malusTerms: [],
-              source,
-              ...(meta.cover ? { coverUrl: meta.cover } : {}),
+              source: resolved.source,
+              ...(resolved.cover ? { coverUrl: resolved.cover } : {}),
             }
             ctrl.addTracks([newTrack])
             if (activeIdRef.current) addTracksToPlaylist(activeIdRef.current, [newTrack])
@@ -307,7 +324,7 @@ function AddSong({ onAdd }: { onAdd: (input: string) => Promise<string | null> }
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void submit()}
-          placeholder="Lien YouTube ou Spotify"
+          placeholder="Lien YouTube, Spotify ou Apple Music"
           className="input flex-1 text-sm"
         />
         <button

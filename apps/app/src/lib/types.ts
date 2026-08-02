@@ -2,6 +2,20 @@
 export type MusicSource =
   | { kind: 'youtube'; videoId: string }
   | { kind: 'spotify'; trackId: string }
+  // Apple's *iTunes Search* API — not Apple Music. No developer token, no
+  // subscription, and it answers CORS from the browser, so it needs no proxy.
+  // Its 30s preview URLs carry no expiry token (unlike Deezer's, which die
+  // within the hour), so the URL is stored with the track and playback needs no
+  // round trip at all.
+  | { kind: 'itunes'; trackId: number; previewUrl: string }
+
+/**
+ * Sources identified by a stable public id that a URL can be parsed into, and
+ * that the room worker knows how to store. iTunes is excluded on purpose: its
+ * source carries a preview URL rather than a shareable id, so a viewer can't
+ * submit one to a room.
+ */
+export type LinkableSource = Extract<MusicSource, { kind: 'youtube' } | { kind: 'spotify' }>
 
 // ─── Track / Playlist (client-side config) ──────────────────────────────────
 export interface Track {

@@ -97,27 +97,27 @@ export default function CoverStage({
   //
   // `bottom-28` reserves the strip where the answer slots are pinned, replacing
   // the translate that used to fight the reveal transform for the same result.
-  // `inset-y-0` rather than `h-full`, and no grid centring on the parent. Same
-  // trap as the canvas: a grid/flex row sizes to its content first, so a
-  // percentage height inside it resolves against the content — the 1000px
-  // artwork made the square 1000px and it overflowed the stage. Anchoring both
-  // edges makes the height definite whatever the content is. The X translate is
-  // safe: it moves the box without changing the width and height R3F measures.
+  // Sized in vh and centred with translates. Viewport units are deliberately
+  // chosen over percentages: every sizing bug here has come from a height
+  // resolving against an ancestor that was itself sized by its content, and vh
+  // depends on nothing above it. Translates are safe where a scale is not —
+  // they move the box without changing the width and height R3F measures.
+  //
+  // 58vh leaves clear air above the cover and keeps it off the answer slots
+  // pinned to the bottom of the stage.
   return (
-    <div className="absolute inset-x-0 top-0 bottom-28">
-      <div
-        className={`absolute inset-y-0 left-1/2 aspect-square -translate-x-1/2 transition-all duration-700 ${veil}`}
-      >
-        {variant && hasWebGL() ? (
-          <CoverBoundary fallback={flat}>
-            <Suspense fallback={flat}>
-              <CoverStage3D url={url} sharp={sharp} variant={variant} />
-            </Suspense>
-          </CoverBoundary>
-        ) : (
-          <span className="grid h-full w-full place-items-center">{flat}</span>
-        )}
-      </div>
+    <div
+      className={`absolute top-1/2 left-1/2 aspect-square h-[58vh] -translate-x-1/2 -translate-y-1/2 transition-all duration-700 ${veil}`}
+    >
+      {variant && hasWebGL() ? (
+        <CoverBoundary fallback={flat}>
+          <Suspense fallback={flat}>
+            <CoverStage3D url={url} sharp={sharp} variant={variant} />
+          </Suspense>
+        </CoverBoundary>
+      ) : (
+        <span className="grid h-full w-full place-items-center">{flat}</span>
+      )}
     </div>
   )
 }

@@ -43,17 +43,40 @@ Turborepo monorepo:
 
 ### Graphics
 
-Two separate things, deliberately kept apart:
+Two separate engines, deliberately kept apart.
 
-- **Ambient background** (`components/ShaderBackground.tsx`) — one hand-written
-  WebGL fragment shader, no dependencies, ~4 kB. Used on the control panels.
-- **3D cover art** (`components/CoverStage3D.tsx`) — three.js via
-  `@react-three/fiber`, lazy-loaded so only `/overlay` pays its ~235 kB gzip.
-  Pinned to fiber v8: v9 requires React 19. No `drei` — the CSP forbids the CDN
-  fetches its Environment/HDRI helpers rely on.
+**Ambient background** (`components/ShaderBackground.tsx`) — one hand-written
+WebGL fragment shader, no dependencies, ~4 kB. Used behind the control panels.
+Rendered at half resolution, capped at 30 fps, paused when the tab is hidden.
 
-Both degrade to CSS/`<img>` when WebGL is unavailable, and both honour
-`prefers-reduced-motion`.
+**Overlay cover art** (`components/CoverStage.tsx`) — three renderers, chosen
+from the Config page:
+
+| Mode | What it costs | What it is |
+|---|---|---|
+| `image` *(default)* | nothing | The plain `<img>`. No 3D engine is downloaded. |
+| `studio` | ~238 kB gzip, `/overlay` only | Bevelled sleeve, `RoomEnvironment` reflections, ACES tone mapping, max anisotropy. |
+| `ps2` *(theme)* | same chunk | Vertex snapping, affine texture warping, 0.22 DPR upscaled with `image-rendering: pixelated`, dithered colour quantisation. |
+
+Notes that cost time to rediscover:
+
+- three + `@react-three/fiber` load through `lazy()`, so the default overlay
+  never fetches them. Pinned to **fiber v8**: v9 requires React 19.
+- No `drei`. The CSP forbids CDN fetches, so its `Environment`/HDRI presets
+  would be blocked; `RoomEnvironment` and `RoundedBoxGeometry` ship inside three
+  itself and need no network.
+- **Size the cover box from `vh`, never from percentages.** R3F sizes its canvas
+  by measuring the parent, so a percentage height resolving against a
+  content-sized ancestor feeds back into layout — the canvas once reached
+  63000px square. For the same reason the blurred state scales the 3D group
+  in-scene rather than applying a CSS transform: `getBoundingClientRect`
+  includes ancestor transforms and a scale corrupts the measurement.
+- Dragging the sleeve needs pointer events, which an **OBS browser source does
+  not receive** unless you right-click the source → Interact. The auto-spin is
+  the baseline.
+
+Every path degrades to CSS/`<img>` without WebGL or on any 3D error, and all of
+them honour `prefers-reduced-motion`.
 
 ## Local development
 

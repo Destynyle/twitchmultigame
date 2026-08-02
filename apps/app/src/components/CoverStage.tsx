@@ -1,4 +1,6 @@
 import { Component, Suspense, lazy, type ReactNode } from 'react'
+import type { CoverMode } from '../lib/settings'
+import type { CoverVariant } from './CoverStage3D'
 
 // The overlay's cover slot. Renders the 3D sleeve when the machine can run it,
 // and the plain <img> otherwise — same blur/reveal semantics either way, so the
@@ -36,7 +38,28 @@ class CoverBoundary extends Component<
   }
 }
 
-export default function CoverStage({ url, sharp }: { url: string; sharp: boolean }) {
+/**
+ * Which renderer the overlay should use. The plain image is the default and
+ * pulls in nothing; `studio` is opt-in from the settings; the PS2 theme brings
+ * its own renderer because that look *is* the theme.
+ */
+function pickVariant(theme: string, mode: CoverMode): CoverVariant | null {
+  if (theme === 'ps2') return 'ps2'
+  return mode === 'studio' ? 'studio' : null
+}
+
+export default function CoverStage({
+  url,
+  sharp,
+  theme,
+  mode,
+}: {
+  url: string
+  sharp: boolean
+  theme: string
+  mode: CoverMode
+}) {
+  const variant = pickVariant(theme, mode)
   // The blur is the game mechanic: until the track is found the art has to be
   // unrecognizable. Keeping it as a CSS filter on the wrapper (rather than a
   // post-processing pass) means the 3D and 2D paths are masked identically.
@@ -74,13 +97,21 @@ export default function CoverStage({ url, sharp }: { url: string; sharp: boolean
   //
   // `bottom-28` reserves the strip where the answer slots are pinned, replacing
   // the translate that used to fight the reveal transform for the same result.
+  // `inset-y-0` rather than `h-full`, and no grid centring on the parent. Same
+  // trap as the canvas: a grid/flex row sizes to its content first, so a
+  // percentage height inside it resolves against the content — the 1000px
+  // artwork made the square 1000px and it overflowed the stage. Anchoring both
+  // edges makes the height definite whatever the content is. The X translate is
+  // safe: it moves the box without changing the width and height R3F measures.
   return (
-    <div className="absolute inset-x-0 top-0 bottom-28 grid place-items-center">
-      <div className={`relative aspect-square h-full transition-all duration-700 ${veil}`}>
-        {hasWebGL() ? (
+    <div className="absolute inset-x-0 top-0 bottom-28">
+      <div
+        className={`absolute inset-y-0 left-1/2 aspect-square -translate-x-1/2 transition-all duration-700 ${veil}`}
+      >
+        {variant && hasWebGL() ? (
           <CoverBoundary fallback={flat}>
             <Suspense fallback={flat}>
-              <CoverStage3D url={url} sharp={sharp} />
+              <CoverStage3D url={url} sharp={sharp} variant={variant} />
             </Suspense>
           </CoverBoundary>
         ) : (

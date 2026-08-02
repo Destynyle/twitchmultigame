@@ -19,6 +19,9 @@ import {
   getTheme,
   setTheme,
   applyTheme,
+  getCoverMode,
+  setCoverMode,
+  type CoverMode,
 } from '../lib/settings'
 import ConnectionsPanel from '../components/ConnectionsPanel'
 import Footer from '../components/Footer'
@@ -37,6 +40,7 @@ export default function Setup() {
   const [error, setError] = useState('')
   const [windowSec, setWindowSec] = useState(() => Math.round(getWindowMs() / 1000))
   const [theme, setThemeState] = useState(getTheme)
+  const [coverMode, setCoverModeState] = useState(getCoverMode)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const active = playlists.find((p) => p.id === activeId) ?? playlists[0]
@@ -252,6 +256,27 @@ export default function Setup() {
             ))}
           </select>
           <p className="mt-1 text-xs text-white/40">Appliqué sur la page overlay (OBS).</p>
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium">Pochette sur l'overlay</label>
+          <select
+            value={coverMode}
+            onChange={(e) => {
+              const m = e.target.value as CoverMode
+              setCoverMode(m)
+              setCoverModeState(m)
+            }}
+            disabled={theme === 'ps2'}
+            className="input disabled:opacity-40"
+          >
+            <option value="image">🖼️ Image — léger</option>
+            <option value="studio">💿 Pochette 3D — studio</option>
+          </select>
+          <p className="mt-1 text-xs text-white/40">
+            {theme === 'ps2'
+              ? 'Le thème PlayStation 2 impose son propre rendu 3D rétro.'
+              : 'La 3D télécharge ~236 Ko sur la page overlay uniquement.'}
+          </p>
         </div>
       </section>
 

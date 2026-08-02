@@ -26,7 +26,11 @@ export interface ItunesHit {
   album?: string
 }
 
-/** iTunes artwork URLs carry their size in the filename; ask for a bigger one. */
+/**
+ * iTunes artwork URLs carry their size in the filename, so a bigger one is a
+ * string edit away. 1000px matches the overlay canvas at high DPI without the
+ * 300kB that 1400px costs; the 3D sleeve visibly suffers below that.
+ */
 function artwork(url: string | undefined, px: number): string | undefined {
   return url?.replace(/\/\d+x\d+bb\./, `/${px}x${px}bb.`)
 }
@@ -60,7 +64,7 @@ export async function searchItunes(query: string, limit = 6): Promise<ItunesHit[
       source: { kind: 'itunes' as const, trackId: r.trackId, previewUrl: r.previewUrl },
       title: cleanTitle(r.trackName),
       artist: r.artistName ?? null,
-      ...(artwork(r.artworkUrl100, 600) ? { cover: artwork(r.artworkUrl100, 600)! } : {}),
+      ...(artwork(r.artworkUrl100, 1000) ? { cover: artwork(r.artworkUrl100, 1000)! } : {}),
       ...(r.collectionName ? { album: r.collectionName } : {}),
     }))
 }
@@ -75,7 +79,7 @@ export async function lookupItunes(trackId: number): Promise<ItunesHit | null> {
   const json = (await res.json()) as { results?: RawResult[] }
   const r = json.results?.find((x) => x.trackId === trackId && x.previewUrl && x.trackName)
   if (!r) return null
-  const cover = artwork(r.artworkUrl100, 600)
+  const cover = artwork(r.artworkUrl100, 1000)
   return {
     source: { kind: 'itunes', trackId: r.trackId!, previewUrl: r.previewUrl! },
     title: cleanTitle(r.trackName!),

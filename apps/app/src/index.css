@@ -131,6 +131,40 @@ body[data-theme='petit-prince'] [role='button'] {
   cursor: url('./assets/cursors/lp-pointer.png'), pointer;
 }
 
+/* PlayStation 2 era: the deep blue of the boot screen, cyan readouts, and a
+   condensed mono for the panel labels. The cover renderer switches to its retro
+   variant under this theme — see CoverStage. */
+body[data-theme='ps2'] {
+  --bg: #05070f;
+  --ink: #dfe7ff;
+  --ink-dim: rgb(223 231 255 / 0.5);
+  --brand: #2f6bff;
+  --brand-2: #45e0ff;
+  --brand-glow: rgb(47 107 255 / 0.4);
+  --aurora-1: #10205c;
+  --aurora-2: #05070f;
+  --aurora-3: #0b4a63;
+  --aurora-4: #1b1560;
+  --surface-top: rgb(8 14 38 / 0.72);
+  --surface-bottom: rgb(8 14 38 / 0.5);
+  --border: rgb(69 224 255 / 0.22);
+  --border-strong: rgb(69 224 255 / 0.45);
+
+  --ov-panel: rgb(6 12 34 / 0.8);
+  --ov-panel-2: rgb(6 12 34 / 0.5);
+  --ov-border: rgb(69 224 255 / 0.4);
+  --ov-accent: #45e0ff;
+  --ov-font: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+/* Squared-off panels — the era had no rounded corners to spare. */
+body[data-theme='ps2'] .ov-panel,
+body[data-theme='ps2'] .panel {
+  border-radius: 2px;
+}
+body[data-theme='ps2'] .ov-root {
+  letter-spacing: 0.04em;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    Base
    ═══════════════════════════════════════════════════════════════════════════ */

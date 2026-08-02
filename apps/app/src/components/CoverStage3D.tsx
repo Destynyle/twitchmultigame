@@ -1,19 +1,36 @@
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
-import { useEffect, useRef, useState, type MutableRefObject } from 'react'
-import { Group, SRGBColorSpace, TextureLoader } from 'three'
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
+import {
+  ACESFilmicToneMapping,
+  Group,
+  NearestFilter,
+  PMREMGenerator,
+  SRGBColorSpace,
+  ShaderMaterial,
+  TextureLoader,
+  type Texture,
+} from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 // The overlay's cover art as a floating 3D sleeve: slow auto-spin, gentle bob,
 // drag to turn it by hand.
 //
-// Lazy-loaded from Overlay — three + @react-three/fiber are ~235 kB gzip, and
-// only this page pays for them. Deliberately no drei: the CSP forbids CDN
-// fetches (its Environment/HDRI presets would be blocked), and OrbitControls is
-// more than a single draggable mesh needs.
+// Two deliberate looks:
+//   studio — a clean product shot. Bevelled edges, a procedural studio
+//            environment for real reflections, filmic tone mapping.
+//   ps2    — the PlayStation-era look, on purpose: low internal resolution,
+//            snapped vertices, affine texture warping, no filtering.
+//
+// Lazy-loaded from CoverStage — three + fiber are ~236 kB gzip, and only the
+// overlay pays, only when a 3D mode is chosen. No drei: the CSP forbids CDN
+// fetches, and both helpers used here ship inside three itself.
 //
 // NOTE on the drag: an OBS browser source receives no pointer events unless you
-// right-click the source → Interact. The auto-spin is therefore the baseline —
-// what viewers actually see — and dragging is a bonus wherever a mouse exists
-// (a normal browser tab, or that Interact window).
+// right-click the source → Interact. The auto-spin is the baseline — what
+// viewers actually see — and dragging is a bonus wherever a mouse exists.
+
+export type CoverVariant = 'studio' | 'ps2'
 
 /** Radians per second of idle rotation. */
 const AUTO_SPEED = 0.45
@@ -21,6 +38,8 @@ const AUTO_SPEED = 0.45
 const FPS_BLURRED = 8
 const FPS_SHARP = 30
 const FPS_DRAG = 60
+/** Extra spread while masked, so the blur has more to smear. */
+const BLURRED_SCALE = 1.45
 
 interface Spin {
   angle: number
@@ -56,20 +75,135 @@ function FramePump({ fps }: { fps: number }) {
   return null
 }
 
-/** Extra spread while the cover is masked, so the blur has more to smear. */
-const BLURRED_SCALE = 1.45
+/**
+ * A procedurally generated studio interior, prefiltered into an environment
+ * map. It ships inside three, so this costs no network request and stays within
+ * the CSP — the usual approach of loading an HDRI from a CDN would be blocked.
+ */
+function StudioEnvironment() {
+  const { gl, scene } = useThree()
+  useEffect(() => {
+    const pmrem = new PMREMGenerator(gl)
+    const env = pmrem.fromScene(new RoomEnvironment(), 0.04)
+    scene.environment = env.texture
+    return () => {
+      scene.environment = null
+      env.texture.dispose()
+      pmrem.dispose()
+    }
+  }, [gl, scene])
+  return null
+}
 
-function Sleeve({ url, spin, sharp }: { url: string; spin: MutableRefObject<Spin>; sharp: boolean }) {
+// ─── PS2-era material ────────────────────────────────────────────────────────
+// Two effects carry the whole look. Vertex snapping: the PS1/PS2 rasterisers
+// had no sub-pixel precision, so geometry visibly jitters as it moves. Affine
+// texture mapping: they interpolated UVs in screen space without dividing by w,
+// which warps textures across large triangles.
+const PS2_VERT = `
+uniform float uSnap;
+varying vec2 vUvW;
+varying float vW;
+varying float vShade;
+
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vec4 clip = projectionMatrix * mv;
+
+  // Snap to a coarse grid in normalised device space.
+  vec3 ndc = clip.xyz / clip.w;
+  ndc.xy = floor(ndc.xy * uSnap) / uSnap;
+  clip.xyz = ndc * clip.w;
+  gl_Position = clip;
+
+  // Passing uv*w and w separately, then dividing in the fragment shader,
+  // cancels the hardware's perspective correction — that's the warp.
+  vUvW = uv * clip.w;
+  vW = clip.w;
+
+  // Flat per-vertex lighting, the way fixed-function hardware did it.
+  vec3 n = normalize(normalMatrix * normal);
+  vShade = 0.45 + 0.55 * max(dot(n, normalize(vec3(0.4, 0.8, 0.6))), 0.0);
+}
+`
+
+const PS2_FRAG = `
+precision mediump float;
+uniform sampler2D uMap;
+uniform float uLevels;
+varying vec2 vUvW;
+varying float vW;
+varying float vShade;
+
+void main() {
+  vec3 c = texture2D(uMap, vUvW / vW).rgb * vShade;
+  // Quantise to a shallow colour depth with an ordered-dither offset, the way
+  // a 16-bit framebuffer would.
+  float d = fract(dot(gl_FragCoord.xy, vec2(0.5, 0.25))) * (1.0 / uLevels);
+  gl_FragColor = vec4(floor((c + d) * uLevels) / uLevels, 1.0);
+}
+`
+
+function useSleeveGeometry(variant: CoverVariant) {
+  return useMemo(() => {
+    // The retro variant keeps hard corners; bevels are what modern renders have
+    // and the era did not.
+    if (variant === 'ps2') return new RoundedBoxGeometry(2.4, 2.4, 0.08, 1, 0)
+    return new RoundedBoxGeometry(2.4, 2.4, 0.1, 4, 0.035)
+  }, [variant])
+}
+
+function Sleeve({
+  url,
+  spin,
+  sharp,
+  variant,
+}: {
+  url: string
+  spin: MutableRefObject<Spin>
+  sharp: boolean
+  variant: CoverVariant
+}) {
   const group = useRef<Group>(null)
   const reduced = usePrefersReducedMotion()
+  const { gl } = useThree()
+  const geometry = useSleeveGeometry(variant)
 
   // crossOrigin is required: without it the texture taints the context and
   // WebGL refuses to sample it. Both cover hosts send `access-control-allow-
   // origin: *`, so anonymous is enough.
   const texture = useLoader(TextureLoader, url, (loader) => {
     loader.setCrossOrigin('anonymous')
-  })
+  }) as Texture
   texture.colorSpace = SRGBColorSpace
+  if (variant === 'ps2') {
+    // Nearest sampling with no mipmaps — chunky, aliased, correct for the era.
+    texture.magFilter = NearestFilter
+    texture.minFilter = NearestFilter
+    texture.generateMipmaps = false
+  } else {
+    // Anisotropy is the single biggest win here: the sleeve spends most of its
+    // rotation at a grazing angle, where isotropic filtering smears the art.
+    texture.anisotropy = gl.capabilities.getMaxAnisotropy()
+  }
+  texture.needsUpdate = true
+
+  const retroMaterial = useMemo(
+    () =>
+      new ShaderMaterial({
+        vertexShader: PS2_VERT,
+        fragmentShader: PS2_FRAG,
+        uniforms: {
+          uMap: { value: texture },
+          uSnap: { value: 110 },
+          uLevels: { value: 22 },
+        },
+      }),
+    [texture],
+  )
+
+  useEffect(() => () => retroMaterial.dispose(), [retroMaterial])
+  useEffect(() => () => geometry.dispose(), [geometry])
 
   useFrame((state, delta) => {
     const g = group.current
@@ -97,24 +231,30 @@ function Sleeve({ url, spin, sharp }: { url: string; spin: MutableRefObject<Spin
 
   return (
     <group ref={group}>
-      <mesh>
-        <boxGeometry args={[2.4, 2.4, 0.08]} />
-        {/* Faces 0-3 are the sleeve's edges, 4/5 its front and back. */}
-        <meshStandardMaterial attach="material-0" color="#0b0a12" roughness={0.8} />
-        <meshStandardMaterial attach="material-1" color="#0b0a12" roughness={0.8} />
-        <meshStandardMaterial attach="material-2" color="#0b0a12" roughness={0.8} />
-        <meshStandardMaterial attach="material-3" color="#0b0a12" roughness={0.8} />
-        <meshStandardMaterial attach="material-4" map={texture} roughness={0.45} metalness={0.15} />
-        <meshStandardMaterial attach="material-5" map={texture} roughness={0.45} metalness={0.15} />
-      </mesh>
+      {variant === 'ps2' ? (
+        <mesh geometry={geometry} material={retroMaterial} />
+      ) : (
+        <mesh geometry={geometry}>
+          <meshStandardMaterial map={texture} roughness={0.35} metalness={0.1} envMapIntensity={1.1} />
+        </mesh>
+      )}
     </group>
   )
 }
 
-export default function CoverStage3D({ url, sharp }: { url: string; sharp: boolean }) {
+export default function CoverStage3D({
+  url,
+  sharp,
+  variant = 'studio',
+}: {
+  url: string
+  sharp: boolean
+  variant?: CoverVariant
+}) {
   const spin = useRef<Spin>({ angle: 0, velocity: AUTO_SPEED, dragging: false })
   const [dragging, setDragging] = useState(false)
   const last = useRef(0)
+  const retro = variant === 'ps2'
 
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -146,7 +286,13 @@ export default function CoverStage3D({ url, sharp }: { url: string; sharp: boole
       // its parent's size, so R3F's measure-parent-then-resize-canvas cycle
       // cannot run away even if an ancestor is content-sized.
       className="absolute inset-0 touch-none"
-      style={{ cursor: dragging ? 'grabbing' : 'grab' }}
+      style={{
+        cursor: dragging ? 'grabbing' : 'grab',
+        // The retro variant renders at a fraction of the resolution and is
+        // scaled up by the compositor with no smoothing — that hard upscale is
+        // most of the look.
+        imageRendering: retro ? 'pixelated' : 'auto',
+      }}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
@@ -156,18 +302,32 @@ export default function CoverStage3D({ url, sharp }: { url: string; sharp: boole
         // frameloop="demand" hands pacing to FramePump. alpha keeps the page
         // pixel-transparent for OBS — never set a scene background here.
         frameloop="demand"
-        dpr={[1, 1.5]}
+        dpr={retro ? 0.22 : [1, 2]}
         // Framed tight on purpose: the sleeve has to still read as a coloured
-        // haze once the 90px reveal-blur is on it, which is most of a round.
+        // haze once the reveal-blur is on it, which is most of a round.
         camera={{ position: [0, 0, 3.3], fov: 42 }}
-        gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }}
+        gl={{
+          alpha: true,
+          antialias: !retro,
+          powerPreference: 'low-power',
+          ...(retro ? {} : { toneMapping: ACESFilmicToneMapping }),
+        }}
       >
         <FramePump fps={dragging ? FPS_DRAG : sharp ? FPS_SHARP : FPS_BLURRED} />
-        <ambientLight intensity={0.55} />
-        <directionalLight position={[3, 4, 3]} intensity={1.7} />
-        {/* Cool rim from behind so the sleeve keeps an edge against dark footage. */}
-        <directionalLight position={[-4, 1, -3]} intensity={0.8} color="#8ab4ff" />
-        <Sleeve url={url} spin={spin} sharp={sharp} />
+        {retro ? (
+          // The retro material lights itself per-vertex; scene lights would
+          // undo the flat-shaded look.
+          <Sleeve url={url} spin={spin} sharp={sharp} variant={variant} />
+        ) : (
+          <>
+            <StudioEnvironment />
+            <ambientLight intensity={0.25} />
+            <directionalLight position={[3, 4, 3]} intensity={1.2} />
+            {/* Cool rim from behind so the sleeve keeps an edge against dark footage. */}
+            <directionalLight position={[-4, 1, -3]} intensity={0.5} color="#8ab4ff" />
+            <Sleeve url={url} spin={spin} sharp={sharp} variant={variant} />
+          </>
+        )}
       </Canvas>
     </div>
   )

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createSubscriber } from '../lib/sync'
-import { applyTheme, getTheme } from '../lib/settings'
+import { applyTheme, getCoverMode, getTheme } from '../lib/settings'
 import type { FeedKind, GameSnapshot } from '../lib/types'
 import Leaderboard from '../components/Leaderboard'
 import Feed from '../components/Feed'
@@ -22,6 +22,8 @@ const POPUP_KINDS = new Set<FeedKind>(['found', 'malus', 'featuring'])
 export default function Overlay() {
   const [snap, setSnap] = useState<GameSnapshot | null>(null)
   const [pops, setPops] = useState<Pop[]>([])
+  const [theme] = useState(getTheme)
+  const [coverMode] = useState(getCoverMode)
   const seenIds = useRef<Set<string>>(new Set())
   const initialized = useRef(false)
 
@@ -91,7 +93,12 @@ export default function Overlay() {
           </div>
         )}
         {snap.coverUrl ? (
-          <CoverStage url={snap.coverUrl} sharp={snap.found || revealed} />
+          <CoverStage
+            url={snap.coverUrl}
+            sharp={snap.found || revealed}
+            theme={theme}
+            mode={coverMode}
+          />
         ) : (
           <div className="ov-panel grid h-64 w-64 place-items-center rounded-2xl text-6xl">🎵</div>
         )}

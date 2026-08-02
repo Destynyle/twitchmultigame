@@ -31,7 +31,24 @@ export interface ThemeDef {
 export const THEMES: ThemeDef[] = [
   { id: 'midnight', name: 'Minuit', emoji: '🌃' },
   { id: 'petit-prince', name: 'Le Petit Prince', emoji: '🌹' },
+  { id: 'ps2', name: 'PlayStation 2', emoji: '🕹️' },
 ]
+
+// ─── Overlay cover rendering ─────────────────────────────────────────────────
+// Three.js is ~236 kB gzip, so it stays opt-in: the plain image is the default
+// and loads nothing extra. The `ps2` theme forces its own retro renderer
+// regardless, since that look *is* the theme.
+export type CoverMode = 'image' | 'studio'
+
+const COVER_KEY = 'blindtest:coverMode'
+
+export function getCoverMode(): CoverMode {
+  return localStorage.getItem(COVER_KEY) === 'studio' ? 'studio' : 'image'
+}
+
+export function setCoverMode(mode: CoverMode): void {
+  localStorage.setItem(COVER_KEY, mode)
+}
 
 export function getTheme(): string {
   const id = localStorage.getItem(THEME_KEY) || 'midnight'

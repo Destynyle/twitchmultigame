@@ -45,25 +45,38 @@ export default function CoverStage({ url, sharp }: { url: string; sharp: boolean
   // radius over a larger scale keeps a coloured haze on screen through the
   // guessing phase while still destroying every recognisable feature — at 64px
   // over a ~400px sleeve, roughly a sixth of its width, nothing survives.
-  const veil = sharp
-    ? 'blur-0 scale-100 brightness-100'
-    : 'blur-[64px] scale-150 brightness-90 saturate-150'
+  //
+  // No `scale` here, deliberately. R3F measures its parent with
+  // getBoundingClientRect, which includes ancestor transforms — a CSS scale on
+  // this wrapper inflates the measurement and the canvas is sized 1.5x too
+  // large. The blurred state gets its extra spread from the 3D group instead
+  // (see CoverStage3D), and from the img's own transform on the 2D path, which
+  // is a leaf and safe to scale.
+  const veil = sharp ? 'blur-0 brightness-100' : 'blur-[64px] brightness-90 saturate-150'
 
   const flat = (
     <img
       src={url}
       alt=""
-      className="max-h-full max-w-full rounded-2xl object-contain shadow-[0_40px_80px_-30px_rgb(0_0_0/0.95)] ring-1 ring-white/10"
+      className={`max-h-full max-w-full rounded-2xl object-contain shadow-[0_40px_80px_-30px_rgb(0_0_0/0.95)] ring-1 ring-white/10 transition-transform duration-700 ${
+        sharp ? 'scale-100' : 'scale-150'
+      }`}
     />
   )
 
-  // Two wrappers on purpose: the outer one only positions (lifting the sleeve
-  // clear of the answer slots pinned to the bottom of the stage), the inner one
-  // owns the reveal transform. Stacking translate and scale on one element
-  // makes the blur transition fight the offset.
+  // Absolutely positioned inside the (relative) stage, and sized only from
+  // definite values. This is load-bearing, not styling: R3F sizes its canvas by
+  // measuring the parent, so if that parent's height comes from a percentage
+  // chain resolving against content-sized ancestors, the measurement feeds back
+  // into layout and the canvas grows without bound (it reached 63000px before
+  // this was pinned down). Taking the whole thing out of flow means the canvas
+  // can never contribute to the size it is measured against.
+  //
+  // `bottom-28` reserves the strip where the answer slots are pinned, replacing
+  // the translate that used to fight the reveal transform for the same result.
   return (
-    <div className="grid h-[60vh] max-h-full w-[60vh] max-w-full -translate-y-10 place-items-center">
-      <div className={`h-full w-full transition-all duration-700 ${veil} grid place-items-center`}>
+    <div className="absolute inset-x-0 top-0 bottom-28 grid place-items-center">
+      <div className={`relative aspect-square h-full transition-all duration-700 ${veil}`}>
         {hasWebGL() ? (
           <CoverBoundary fallback={flat}>
             <Suspense fallback={flat}>
@@ -71,7 +84,7 @@ export default function CoverStage({ url, sharp }: { url: string; sharp: boolean
             </Suspense>
           </CoverBoundary>
         ) : (
-          flat
+          <span className="grid h-full w-full place-items-center">{flat}</span>
         )}
       </div>
     </div>

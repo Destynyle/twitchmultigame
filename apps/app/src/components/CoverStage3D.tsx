@@ -56,7 +56,10 @@ function FramePump({ fps }: { fps: number }) {
   return null
 }
 
-function Sleeve({ url, spin }: { url: string; spin: MutableRefObject<Spin> }) {
+/** Extra spread while the cover is masked, so the blur has more to smear. */
+const BLURRED_SCALE = 1.45
+
+function Sleeve({ url, spin, sharp }: { url: string; spin: MutableRefObject<Spin>; sharp: boolean }) {
   const group = useRef<Group>(null)
   const reduced = usePrefersReducedMotion()
 
@@ -85,6 +88,11 @@ function Sleeve({ url, spin }: { url: string; spin: MutableRefObject<Spin> }) {
     const t = state.clock.elapsedTime
     g.position.y = reduced ? 0 : Math.sin(t * 0.7) * 0.09
     g.rotation.z = reduced ? 0 : Math.sin(t * 0.45) * 0.05
+
+    // Grow/shrink in the scene rather than with a CSS transform on the canvas's
+    // parent — scaling that parent would corrupt R3F's size measurement.
+    const wanted = sharp ? 1 : BLURRED_SCALE
+    g.scale.setScalar(g.scale.x + (wanted - g.scale.x) * Math.min(1, delta * 3))
   })
 
   return (
@@ -134,7 +142,10 @@ export default function CoverStage3D({ url, sharp }: { url: string; sharp: boole
 
   return (
     <div
-      className="h-full w-full touch-none"
+      // absolute inset-0, not h-full/w-full: an out-of-flow host never adds to
+      // its parent's size, so R3F's measure-parent-then-resize-canvas cycle
+      // cannot run away even if an ancestor is content-sized.
+      className="absolute inset-0 touch-none"
       style={{ cursor: dragging ? 'grabbing' : 'grab' }}
       onPointerDown={onDown}
       onPointerMove={onMove}
@@ -156,7 +167,7 @@ export default function CoverStage3D({ url, sharp }: { url: string; sharp: boole
         <directionalLight position={[3, 4, 3]} intensity={1.7} />
         {/* Cool rim from behind so the sleeve keeps an edge against dark footage. */}
         <directionalLight position={[-4, 1, -3]} intensity={0.8} color="#8ab4ff" />
-        <Sleeve url={url} spin={spin} />
+        <Sleeve url={url} spin={spin} sharp={sharp} />
       </Canvas>
     </div>
   )
